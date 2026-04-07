@@ -247,6 +247,7 @@ RSpec.describe WorkPackage::PDFExport::WorkPackageToPdf do
       "Spent time", "0h",
       "Details",
       "Priority", "Normal",
+      "Target versions",
       "Version", work_package.version,
       "Category", work_package.category,
       "Project phase",
@@ -310,7 +311,7 @@ RSpec.describe WorkPackage::PDFExport::WorkPackageToPdf do
           "amet", ", consetetur sadipscing elitr.", " ", "@OpenProject Admin",
           "Image Caption",
           "Image Redirect",
-          "Foo",
+          "Foo"
         ].flatten.join(" ")
         expect(result).to eq(expected_result)
         expect(result).not_to include("DisabledCustomField")
@@ -471,7 +472,7 @@ RSpec.describe WorkPackage::PDFExport::WorkPackageToPdf do
           "My link in table", "https://example.com",
           "No replacement of:", "workPackageValue:1:assignee", "workPackageLabel:assignee",
           "workPackageValue:2:assignee workPackageLabel:assignee",
-          "workPackageValue:3:assignee", "workPackageLabel:assignee",
+          "workPackageValue:3:assignee", "workPackageLabel:assignee"
         ]
       end
 
@@ -502,7 +503,7 @@ RSpec.describe WorkPackage::PDFExport::WorkPackageToPdf do
             ), embed[1]]
           end,
           *expected_description_first,
-          *expected_description_second,
+          *expected_description_second
         ].flatten.join(" ")
         expect(result).to eq(expected_result)
       end
@@ -649,6 +650,7 @@ RSpec.describe WorkPackage::PDFExport::WorkPackageToPdf do
           "Priority", "Normal",
           # Sprint added by the backlogs module and feature flag:
           "Sprint", work_package.sprint,
+          "Target versions",
           "Version", work_package.version,
           "Category", work_package.category,
           "Project phase",
