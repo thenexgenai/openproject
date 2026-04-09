@@ -277,6 +277,7 @@ module OpenProject::Backlogs
         filter OpenProject::Backlogs::WorkPackageFilter
 
         select OpenProject::Backlogs::QueryBacklogsSelect
+        select OpenProject::Backlogs::WorkPackageSprintSelect
       end
     end
   end
