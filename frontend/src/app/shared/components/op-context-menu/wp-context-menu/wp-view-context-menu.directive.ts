@@ -149,7 +149,7 @@ export class WorkPackageViewContextMenu extends OpContextMenuHandler {
   private deleteSelectedWorkPackages() {
     const selected = this.getSelectedWorkPackages();
     const ids = selected.map((wp) => wp.id).filter((id) => id !== null) as string[];
-    const backUrl = this.pathHelper.workPackagesPath(this.currentProject.identifier || null);
+    const backUrl = this.$state.href(this.baseRoute) || this.pathHelper.workPackagesPath(this.currentProject.identifier || null);
     void this.turboRequests.request(this.pathHelper.workPackagesBulkDeleteDialogPath(ids, backUrl), { method: 'GET' });
   }
 

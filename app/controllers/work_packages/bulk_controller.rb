@@ -96,7 +96,7 @@ class WorkPackages::BulkController < ApplicationController
         end
       end
     else
-      redirect_to(action: :reassign, ids: @work_packages.map(&:id))
+      redirect_to(action: :reassign, ids: @work_packages.map(&:id), back_url: params[:back_url])
     end
   end
 

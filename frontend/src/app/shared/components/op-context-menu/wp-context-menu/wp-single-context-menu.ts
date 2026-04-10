@@ -96,7 +96,10 @@ export class WorkPackageSingleContextMenuDirective extends OpContextMenuTrigger 
         }
         break;
       case 'delete': {
-        const backUrl = this.PathHelper.workPackagesPath(this.currentProject.identifier || null);
+        const currentBaseRoute = this.$state.current.data?.baseRoute as string | undefined;
+        const backUrl = currentBaseRoute
+          ? this.$state.href(currentBaseRoute)
+          : this.PathHelper.workPackagesPath(this.currentProject.identifier || null);
         void this.turboRequests.request(
           this.PathHelper.workPackagesBulkDeleteDialogPath([this.workPackage.id!], backUrl),
           { method: 'GET' },
