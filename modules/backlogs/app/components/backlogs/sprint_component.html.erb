@@ -28,12 +28,12 @@ See COPYRIGHT and LICENSE files for more details.
 ++# %>
 
 <%= component_wrapper(tag: :section) do %>
-  <%= render(Primer::Beta::BorderBox.new(**@system_arguments)) do |border_box| %>
-    <% border_box.with_header(id: dom_target(sprint, :header)) do %>
+  <%= render(Backlogs::ListBoxComponent.new(padding: :condensed, list_arguments: @list_arguments, **@system_arguments)) do |list_box| %>
+    <% list_box.with_header(id: dom_target(sprint, :header)) do %>
       <%= render(Backlogs::SprintHeaderComponent.new(sprint:, project:, stories:, folded: folded?, active_sprint_ids:)) %>
     <% end %>
     <% if stories.empty? %>
-      <% border_box.with_row(data: { empty_list_item: true }) do %>
+      <% list_box.with_row(data: { empty_list_item: true }) do %>
         <%=
           render Primer::Beta::Blankslate.new(role: "status", aria: { live: "polite" }) do |blankslate|
             blankslate.with_heading(tag: :h4).with_content(t(".blankslate_title", name: sprint.name))
@@ -43,7 +43,7 @@ See COPYRIGHT and LICENSE files for more details.
       <% end %>
     <% end %>
     <% stories.each do |story| %>
-      <% border_box.with_row(
+      <% list_box.with_row(
            id: dom_id(story),
            classes: story_classes_attribute,
            data: story_data_attribute(story),
