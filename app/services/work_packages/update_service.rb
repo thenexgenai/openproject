@@ -110,6 +110,7 @@ class WorkPackages::UpdateService < BaseServices::Update
   end
 
   def update_semantic_ids(work_packages)
+    # TOOO: optimize via bulk allocation
     work_packages.each(&:allocate_and_register_semantic_id)
   end
 
