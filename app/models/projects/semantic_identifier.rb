@@ -36,16 +36,8 @@ module Projects::SemanticIdentifier
   # Uses an advisory lock scoped to this project to serialize concurrent allocations
   # without blocking unrelated project row writes.
   def allocate_wp_semantic_identifier!
-    seq = OpenProject::Mutex.with_advisory_lock(
-      self.class,
-      "wp_sequence_#{id}"
-    ) do
-      self.class.connection.select_value(<<~SQL.squish)
-        UPDATE projects
-        SET wp_sequence_counter = wp_sequence_counter + 1
-        WHERE id = #{self.class.connection.quote(id)}
-        RETURNING wp_sequence_counter
-      SQL
+    seq = OpenProject::Mutex.with_advisory_lock(self.class, "wp_sequence_#{id}") do
+      increment_sequence_counter! + 1
     end
 
     [seq, "#{identifier}-#{seq}"]
@@ -66,6 +58,46 @@ module Projects::SemanticIdentifier
       end
   end
 
+  # Atomically reserves `work_package_ids.size` consecutive sequence numbers,
+  # bulk-updates those work packages' sequence_number and identifier columns,
+  # and (by default) inserts alias rows for every historical slug prefix of
+  # this project.
+  #
+  # Pass insert_aliases: false when the caller will run seed_alias_table
+  # immediately after (e.g. the conversion backfill path), to avoid
+  # duplicating the alias insertion work.
+  def reserve_sequence_block!(work_package_ids, insert_aliases: true)
+    count = work_package_ids.size
+    return if count.zero?
+
+    base = increment_sequence_counter!(count)
+
+    proj_ident = self.class.connection.quote(identifier)
+    sorted_ids = work_package_ids.sort
+    values = sorted_ids.each_with_index
+                       .map { |wp_id, i| "(#{wp_id}, #{base + i + 1})" }
+                       .join(", ")
+
+    WorkPackageSemanticAlias.transaction do
+      self.class.connection.execute(<<~SQL.squish)
+        UPDATE work_packages
+        SET sequence_number = v.seq,
+            identifier      = #{proj_ident} || '-' || v.seq::text
+        FROM (VALUES #{values}) AS v(id, seq)
+        WHERE work_packages.id = v.id
+      SQL
+
+      if insert_aliases
+        slug_prefixes = slugs.pluck(:slug)
+        alias_rows = sorted_ids.each_with_index.flat_map do |wp_id, i|
+          seq = base + i + 1
+          slug_prefixes.map { |pfx| { identifier: "#{pfx}-#{seq}", work_package_id: wp_id } }
+        end
+        WorkPackageSemanticAlias.insert_all(alias_rows, unique_by: :identifier) if alias_rows.any?
+      end
+    end
+  end
+
   # Called after this project's identifier is renamed. Atomically:
   # 1. Appends new-prefix aliases for every WP that ever carried an old-prefix alias.
   # 2. Updates identifier on resident WPs to the new prefix.
@@ -81,6 +113,19 @@ module Projects::SemanticIdentifier
   end
 
   private
+
+  # Increments wp_sequence_counter by `count` and returns the base value
+  # (counter before the increment). Callers assign base+1 … base+count as
+  # sequence numbers. The UPDATE is atomic at the PostgreSQL row level, so
+  # concurrent callers serialize without a separate advisory lock.
+  def increment_sequence_counter!(count = 1)
+    self.class.connection.select_value(<<~SQL.squish) - count
+      UPDATE projects
+      SET wp_sequence_counter = wp_sequence_counter + #{count}
+      WHERE id = #{id}
+      RETURNING wp_sequence_counter
+    SQL
+  end
 
   # For every alias row whose identifier starts with the old prefix, inserts a
   # corresponding row with the new prefix. This covers WPs still in the project

@@ -100,10 +100,9 @@ module ProjectIdentifiers
     end
 
     def backfill_missing_ids
-      WorkPackage.where(project:, sequence_number: nil).find_each do |wp|
-        # TOOO: optimize via bulk allocation
-        seq, identifier = project.allocate_wp_semantic_identifier!
-        wp.update_columns(sequence_number: seq, identifier:)
+      WorkPackage.where(project:, sequence_number: nil)
+                 .in_batches(order: :asc) do |batch|
+        project.reserve_sequence_block!(batch.pluck(:id), insert_aliases: false)
       end
     end
 
