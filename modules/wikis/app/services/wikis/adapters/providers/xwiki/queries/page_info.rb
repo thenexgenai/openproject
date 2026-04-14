@@ -43,7 +43,7 @@ module Wikis::Adapters::Providers::XWiki::Queries
 
       # TODO: should this be returned as a Dry::Result or a ServiceResult or differently?
       Wikis::Adapters::Results::PageInfo.new(
-        title: "#{@provider.name}: #{title} (#{identifier})",
+        title:,
         href: "#"
       )
     end
