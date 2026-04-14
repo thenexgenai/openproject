@@ -88,12 +88,14 @@ class RbMasterBacklogsController < RbApplicationController
     @owner_backlogs = Backlog.owner_backlogs(@project)
 
     if OpenProject::FeatureDecisions.scrum_projects_active?
-      @sprints = Agile::Sprint.for_project(@project).not_completed.order_by_date
-      @stories_by_sprint_id = WorkPackage
-        .where(sprint: @sprints, project: @project)
-        .includes(:type, :status)
-        .order_by_position
-        .group_by(&:sprint_id)
+      @sprints = Agile::Sprint.for_project(@project)
+                              .not_completed
+                              .order_by_date
+                              .includes(:project, :task_boards)
+      @stories_by_sprint_id = WorkPackage.where(sprint: @sprints, project: @project)
+                                         .order_by_position
+                                         .includes(:type, :status)
+                                         .group_by(&:sprint_id)
       @active_sprint_ids = @sprints.select(&:active?).map(&:id)
       @inbox_work_packages = Backlog.inbox_for(project: @project)
     else
