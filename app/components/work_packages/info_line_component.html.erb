@@ -11,7 +11,7 @@
           font_size: @font_size,
           color: :muted
         )
-      ) { "##{@work_package.id}" }
+      ) { @work_package.formatted_id }
     end
     flex.with_column do
       render WorkPackages::StatusBadgeComponent.new(status: @work_package.status)
