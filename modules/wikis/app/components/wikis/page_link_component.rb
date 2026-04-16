@@ -35,12 +35,22 @@ module Wikis
 
     alias_method :link, :model
 
-    def page_title_service
-      @page_title_service ||= PageTitleService.new
+    def page_title
+      page_info.title
+    end
+
+    def page_href
+      page_info.href
     end
 
     def show_action_menu?
       link.relation?
+    end
+
+    private
+
+    def page_info
+      @page_info ||= link.provider.resolve("queries.page_info").call(identifier: link.identifier)
     end
   end
 end

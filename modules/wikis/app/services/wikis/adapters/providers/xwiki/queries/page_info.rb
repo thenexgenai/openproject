@@ -28,15 +28,24 @@
 # See COPYRIGHT and LICENSE files for more details.
 #++
 
-# This query is only intended for demo purposes and can be deleted once we have real queries
-module Wikis::Adapters::Providers::Internal::Queries
-  class Test
+module Wikis::Adapters::Providers::XWiki::Queries
+  class PageInfo
     def initialize(provider)
       @provider = provider
     end
 
-    def call(*args, **opts)
-      puts "#{args} and #{opts} passed to internal test query for #{@provider}" # rubocop:disable Rails/Output
+    def call(identifier:)
+      title = [
+        "What makes XWiki special?",
+        "API documentation",
+        "A brief introduction on configuring your own XWiki instance and connect it to OpenProject."
+      ].sample
+
+      # TODO: should this be returned as a Dry::Result or a ServiceResult or differently?
+      Wikis::Adapters::Results::PageInfo.new(
+        title: "#{@provider.name}: #{title} (#{identifier})",
+        href: "#"
+      )
     end
   end
 end
