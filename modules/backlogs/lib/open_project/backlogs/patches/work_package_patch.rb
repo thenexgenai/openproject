@@ -133,6 +133,10 @@ module OpenProject::Backlogs::Patches::WorkPackagePatch
 
       backlogs_enabled? && WorkPackage.backlogs_types.include?(type.try(:id))
     end
+
+    def assignable_sprints
+      Agile::Sprint.for_project(project).visible.not_completed
+    end
   end
 end
 
