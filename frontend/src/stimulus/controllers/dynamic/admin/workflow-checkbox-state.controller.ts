@@ -76,9 +76,6 @@ export default class WorkflowCheckboxStateController extends Controller<HTMLForm
   private confirmationTriggers:NodeListOf<HTMLElement>;
 
   connect() {
-    const frame = this.element.closest<HTMLElement>('turbo-frame');
-    frame?.addEventListener('turbo:before-frame-render', this.onBeforeFrameRender);
-
     this.element.addEventListener('change', this.onCheckboxChange);
     this.element.addEventListener('submit', this.onFormSubmit);
 
@@ -88,6 +85,8 @@ export default class WorkflowCheckboxStateController extends Controller<HTMLForm
     const statusCheckboxes = this.popState(STATUS_STATE_KEY);
     if (statusCheckboxes) {
       this.applyState(statusCheckboxes);
+      // Recompute dirty flag: the restored state may differ from DB pristine.
+      this.onCheckboxChange();
     }
 
     this.confirmationTriggers = document.querySelectorAll<HTMLElement>('[data-admin--workflow-checkbox-state-confirmation-trigger]');
@@ -98,7 +97,13 @@ export default class WorkflowCheckboxStateController extends Controller<HTMLForm
   }
 
   disconnect() {
-    this.element.closest('turbo-frame')?.removeEventListener('turbo:before-frame-render', this.onBeforeFrameRender);
+    // Save checkbox state so it survives a component re-render (status add/remove
+    // via turbo-stream or frame navigation). turbo:before-frame-render is not
+    // fired for turbo-stream replacements, so disconnect() is the reliable hook.
+    if (this.hasCheckboxChangesValue) {
+      this.pushState(STATUS_STATE_KEY, this.captureState());
+    }
+
     this.element.removeEventListener('submit', this.onFormSubmit);
 
     this.confirmationTriggers.forEach((watchedElement) => {
@@ -108,20 +113,10 @@ export default class WorkflowCheckboxStateController extends Controller<HTMLForm
     this.element.removeEventListener('change', this.onCheckboxChange);
   }
 
-  //
-  // Save current state before rendering the matrix with new statuses.
-  // Restores state on connect, after after new statuses rendered.
-  //
-
-  private onBeforeFrameRender = () => {
-    if (this.hasCheckboxChangesValue) {
-      this.pushState(STATUS_STATE_KEY, this.captureState());
-    };
-  };
-
   private onFormSubmit = () => {
     this.popState(STATUS_STATE_KEY);
     this.popState(PRISTINE_STATE_KEY);
+    this.initialCheckboxState = this.captureState();
     this.hasCheckboxChangesValue = false;
     this.hasStatusChangesValue = false;
   };
@@ -194,6 +189,10 @@ export default class WorkflowCheckboxStateController extends Controller<HTMLForm
   private onIgnoreChanges = (originalTarget:HTMLElement, originalEvent:Event) => {
     return () => {
       const turboFrame = this.element.closest('turbo-frame') as HTMLElement;
+
+      // Clear any saved status state so it is not re-applied after the reload.
+      sessionStorage.removeItem(STATUS_STATE_KEY);
+
       const src = turboFrame.getAttribute('src') ?? '';
       const url = new URL(src);
       // Reload only with original params
