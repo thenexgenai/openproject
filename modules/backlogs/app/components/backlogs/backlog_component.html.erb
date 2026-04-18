@@ -28,7 +28,7 @@ See COPYRIGHT and LICENSE files for more details.
 ++# %>
 
 <%= component_wrapper(tag: :section) do %>
-  <%= render(Primer::Beta::BorderBox.new(**@system_arguments)) do |border_box| %>
+  <%= render(border_box_container(**@system_arguments)) do |border_box| %>
     <% border_box.with_header(id: dom_target(backlog, :header)) do %>
       <%= render(Backlogs::BacklogHeaderComponent.new(backlog:, project: @project, folded: folded?)) %>
     <% end %>
